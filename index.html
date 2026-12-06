@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notes</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <!-- Login / sign-up -->
+      <section id="auth-view" class="panel narrow">
+        <h1>NOTES</h1>
+        <form id="auth-form" novalidate>
+          <label>Username
+            <input id="username" autocomplete="username" maxlength="20" placeholder="demo_student" />
+          </label>
+          <label>Password
+            <input id="password" type="password" autocomplete="current-password" placeholder="min 6 characters" />
+          </label>
+          <label>Sign-up only: may other users see notes you choose to share?
+            <select id="share-choice">
+              <option value="">Choose…</option>
+              <option value="yes">Yes, I allow sharing</option>
+              <option value="no">No, keep everything private</option>
+            </select>
+          </label>
+          <p id="auth-error" class="error" role="alert"></p>
+          <div class="row">
+            <button type="submit" class="primary">Login</button>
+            <button type="button" id="signup-btn">Create account</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Main app -->
+      <section id="app-view" hidden>
+        <header class="topbar">
+          <h1>NOTES</h1>
+          <span id="who"></span>
+          <button id="logout-btn">Logout</button>
+        </header>
+        <nav class="tabs">
+          <button class="tab" data-tab="mine">My notes</button>
+          <button class="tab" data-tab="shared">Shared</button>
+          <button class="tab" data-tab="bin">Recycle bin</button>
+          <button class="tab" data-tab="settings">Settings</button>
+        </nav>
+        <p id="app-msg" class="error" role="alert"></p>
+        <input id="search" type="search" placeholder="Search saved notes…" />
+        <div id="list"></div>
+
+        <div id="settings" hidden class="panel">
+          <label>Theme
+            <select id="theme-select">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </label>
+          <label>Font size: <span id="fs-label"></span>px
+            <input id="fs-range" type="range" min="12" max="24" step="1" />
+          </label>
+          <label class="check"><input id="allow-sharing" type="checkbox" /> Allow other users to see notes I share</label>
+          <div class="row">
+            <button id="sample-btn">Add sample notes</button>
+            <button id="denied-btn">Test denied action</button>
+          </div>
+        </div>
+
+        <button id="add-btn" class="fab" title="New note" aria-label="New note">+</button>
+      </section>
+    </main>
+
+    <dialog id="editor">
+      <form id="editor-form" novalidate>
+        <h2 id="editor-title">New note</h2>
+        <label>Title <input id="ed-title" maxlength="100" /></label>
+        <label>Text <textarea id="ed-body" rows="6" maxlength="5000"></textarea></label>
+        <label>Image / audio / video (max 500 KB)
+          <input id="ed-file" type="file" accept="image/*,audio/*,video/*" />
+        </label>
+        <p id="ed-attach-info" class="muted"></p>
+        <button type="button" id="ed-remove-file" hidden>Remove attachment</button>
+        <label class="check"><input id="ed-shared" type="checkbox" /> Share this note with other users</label>
+        <p id="ed-error" class="error" role="alert"></p>
+        <div class="row">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="ed-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

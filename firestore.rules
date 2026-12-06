@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profileOf(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profileOf(request.auth.uid).role == 'admin';
+    }
+
+    function validAttachment(a) {
+      return a == null || (
+        a is map
+        && a.keys().hasOnly(['name', 'type', 'data'])
+        && a.name is string && a.name.size() <= 120
+        && a.type is string && a.type.matches('(image|audio|video)/.*')
+        && a.data is string && a.data.size() < 700000
+      );
+    }
+
+    function validNote(d) {
+      return d.keys().hasOnly(['ownerId', 'ownerName', 'title', 'body', 'shared', 'deleted', 'attachment', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['ownerId', 'ownerName', 'title', 'body', 'shared', 'deleted', 'attachment', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 100
+        && d.body is string && d.body.size() <= 5000
+        && d.shared is bool
+        && d.deleted is bool
+        && (d.shared == false || (d.deleted == false && profileOf(request.auth.uid).allowSharing == true))
+        && validAttachment(d.attachment);
+    }
+
+    // users/{uid}: one profile per account. Role can only be set to 'user' by the client.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'role', 'allowSharing', 'createdAt'])
+        && request.resource.data.keys().hasAll(['username', 'role', 'allowSharing', 'createdAt'])
+        && request.resource.data.role == 'user'
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.auth.token.email == request.resource.data.username + '@notesapp.local'
+        && request.resource.data.allowSharing is bool
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['allowSharing'])
+        && request.resource.data.allowSharing is bool;
+      allow delete: if false;
+    }
+
+    // notes/{noteId}: private to owner unless the owner shared it (and allowed sharing).
+    match /notes/{noteId} {
+      allow read: if signedIn()
+        && (resource.data.ownerId == request.auth.uid || resource.data.shared == true);
+      allow create: if signedIn()
+        && validNote(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerName == profileOf(request.auth.uid).username
+        && request.resource.data.deleted == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && validNote(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.ownerName == resource.data.ownerName
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
